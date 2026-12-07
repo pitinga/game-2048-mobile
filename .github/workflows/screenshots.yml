@@ -7,6 +7,15 @@ on:
       - 'tools/capture_review.gd'
       - 'scripts/**'
       - 'scenes/**'
+      - 'assets/**'
+      - 'project.godot'
+  pull_request:
+    paths:
+      - '.github/workflows/screenshots.yml'
+      - 'tools/capture_review.gd'
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'assets/**'
       - 'project.godot'
   workflow_dispatch:
 permissions:
@@ -16,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   capture:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -59,7 +68,7 @@ jobs:
               assert w>=360 and h>=640
           PY
           printf '# Capture provenance\n\n- Source commit: %s\n- Environment: Godot 4.7.2, Xvfb, 720x1280, test state only; not physical Android.\n- States: menu, gameplay, PRO preview.\n' "$GITHUB_SHA" > "$REVIEW_SHOT_OUT/SOURCES.md"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: game-screenshots
           path: ${{ runner.temp }}/game-screenshots
@@ -67,6 +76,7 @@ jobs:
           retention-days: 7
   save:
     needs: capture
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -75,7 +85,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: game-screenshots
           path: ${{ runner.temp }}/captured
